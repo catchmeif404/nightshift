@@ -4,7 +4,31 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BENCH_ROOT } from "./common.mjs";
 
-export const PRICES = JSON.parse(readFileSync(join(BENCH_ROOT, "config", "prices.json"), "utf8")).ratios;
+const PRICE_FILE = JSON.parse(readFileSync(join(BENCH_ROOT, "config", "prices.json"), "utf8"));
+export const PRICES = PRICE_FILE.ratios;
+export const DOLLAR_PRICES = PRICE_FILE.dollars.perMillionTokens;
+const TOKENS_PER_PRICE = 1_000_000;
+const TOKEN_KINDS = ["input", "output", "cache_write", "cache_read"];
+
+// Dollar prices of a model id: the longest table key that is a prefix of the id; undefined when the model has no price.
+export function dollarPriceOf(model, table = DOLLAR_PRICES) {
+  const key = Object.keys(table).filter((k) => String(model).startsWith(k)).sort((a, b) => b.length - a.length)[0];
+  return key === undefined ? undefined : table[key];
+}
+
+// Dollars of usage rows [{ model, input, output, cache_read, cache_write }] (usage.mjs `rows`), each at its own model's price.
+// An empty list or an unknown model gives null: never filled with 0 or an estimate. A token kind absent from one row counts as 0
+// there, as in usage.mjs's session sums.
+export function dollarCost(rows, table = DOLLAR_PRICES) {
+  if (rows.length === 0) return null;
+  let total = 0;
+  for (const row of rows) {
+    const price = dollarPriceOf(row.model, table);
+    if (price === undefined) return null;
+    total += TOKEN_KINDS.reduce((s, k) => s + ((row[k] ?? 0) * price[k]) / TOKENS_PER_PRICE, 0);
+  }
+  return total;
+}
 
 // tokens = { input, output, cache_read, cache_write }; any null part makes the cost null (never filled with 0 or an estimate).
 export function weightedCost(tokens, prices = PRICES) {

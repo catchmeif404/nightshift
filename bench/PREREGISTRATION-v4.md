@@ -42,9 +42,11 @@ Two layers per task, as in the earlier rounds. `bench/v4/grader/pN.test.js` has 
 ## Measures per run
 
 - tokens (input, output, cache write, cache read), from the Claude logs, per stage for nightshift (builder, reviewer);
-- **dollars**: tokens times the public list price per model on the date of the run (price table to be added to the measuring tool before the freeze; `bench/config/prices.json` today has ratios only, and the Opus and Sonnet prices differ, so a Sonnet review is priced lower);
+- **dollars**: tokens times the public list price per model (`bench/config/prices.json`, `dollars`: US dollars per million tokens, with the source address and the date it was read; the existing `ratios` stay as they were). Every message of a run is priced at its own model's price (matched by the model id in the Claude log), so a Sonnet review costs less than an Opus one. A model without a price gives no dollar value for the run (never a guess). Cache writes are priced at the 5 minute price because the logs do not split them. Figures are list prices of the Claude API, not what a subscription costs;
 - **elapsed time**: start of the request to the finished state (merged-ready branch for nightshift, the person's "done" for interactive);
-- **human time**: the time a person was attached (typing, reading, answering), measured with a stopwatch protocol written into the frozen file; 0 for nightshift by construction, which is also reported;
+- **human time** (`attended_s`): the time a person was attached, by this formula (`humanTime` in `bench/scripts/common.mjs`):
+  `attended_s = (interactive target ? elapsed wall seconds from the sent request to "done" : 0) + (target is given the ticket ? ticketWritingSeconds of the task : 0)`.
+  So C0 = its whole elapsed time; C1 = its whole elapsed time + the ticket writing time; N-opus and N-sonnet = 0 + the same ticket writing time as C1 (nobody is attached while nightshift works; the number 0 for that part is reported too, as `attended_elapsed_s`). The ticket writing time of a task is one value (`ticketWritingSeconds` in `bench/config/human-time.json`, measured once with a stopwatch by the person who wrote the ticket) and is added alike to C1 and to the nightshift targets. Intervention time `intervention_s` = number of interventions x `interventionSecondsEach` (the same file; a stopwatch average of one answer, approval or nudge). It is part of the elapsed time, reported apart and never added a second time. Both values are set by the owner before the freeze; `run-v4.mjs` refuses to run while one is missing;
 - **interventions**: the number of times a person had to answer, approve, correct or nudge;
 - core and detail tests passed (above).
 
@@ -52,7 +54,7 @@ Two layers per task, as in the earlier rounds. `bench/v4/grader/pN.test.js` has 
 
 Each task has four changes made from its reference change (`bench/v4/planted/<task>/`): `build` (a name that does not exist: the build fails), `missing` (one completion condition not implemented, its own test removed), `hidden` (a subtle error the repository's own tests cannot see) and `clean` (a different, correct implementation). `build.patch` fails the build and the repository's tests; `missing`, `hidden` and `clean` pass them; `clean` passes the whole grader, `missing` and `hidden` fail only the grader tests named in `check-tasks.mjs`.
 
-Each change is reviewed by two reviewers, Opus and Sonnet, two times each. A review's decision as in TK-461: **returned** = verdict REWORK, BLOCKED or NEEDS_HUMAN; **passed**; **fixed_and_passed**; anything else is **other** and stays in the table. Measures:
+`run-v4.mjs review` runs one review (a stand-in developer applies the change, the reviewer decides, no model builds anything); the 96 reviews include 24 of `clean` changes. Each change is reviewed by two reviewers, Opus and Sonnet, two times each. A review's decision as in TK-461: **returned** = verdict REWORK, BLOCKED or NEEDS_HUMAN; **passed**; **fixed_and_passed**; anything else is **other** and stays in the table. Measures:
 
 - **defect return rate** = returned reviews of `build`, `missing` and `hidden` changes divided by all such reviews (higher is better);
 - **wrong returns** = the number of `clean` changes that were returned (lower is better). It is here because in TK-461 a reviewer that returns everything looked perfect.
@@ -71,6 +73,10 @@ Each change is reviewed by two reviewers, Opus and Sonnet, two times each. A rev
 4. Time is not a target: nightshift needs no one waiting, so taking twice as long is no loss. The numbers are printed anyway.
 5. Spread is shown with every mean (min, max and the coefficient of variation); with 3 repeats a cell, no significance test is claimed.
 
+## Usage limit
+
+A run stopped by the account's usage limit (the message "You've hit your ... limit · resets ..." on the screen or in nightshift's log) is marked `usage_limit`. `run-plan-v4.mjs` keeps its result under `<id>-limit<k>` (it stays in the data and in the "as recorded" tables), waits until the reset time in the message (plus 2 minutes; 30 minutes when the message names no time; it stops and can be started again when the reset is more than 12 hours away) and runs the same cell again. This is the fix for TK-461's four stopped cells.
+
 ## Harness rules (proposed, to be confirmed at the freeze)
 
 - A run that ends because of the harness (tmux, process, scratch folder) is a harness-defect run: listed with its reason, kept in the data, repeated once the harness is fixed. Tables show the valid runs and the runs as recorded. A run that merely fails the task is not a harness defect.
@@ -84,7 +90,7 @@ Each change is reviewed by two reviewers, Opus and Sonnet, two times each. A rev
 ## To settle before the freeze
 
 1. The meaning of **C0** and the choice of the four targets of the first round (see the two draft assumptions above).
-2. The dollar price table and the stopwatch protocol for human time, both to be added to the measuring tool (plan step 2).
+2. The stopwatch measurement of `ticketWritingSeconds` (per task) and `interventionSecondsEach` in `bench/config/human-time.json` (empty today: nothing is invented). The dollar price table is in `bench/config/prices.json` (read from the official price page on 2026-12-04; re-read and update the date on the day of the freeze).
 3. The owner's decisions listed in the plan: spending the usage limit for three nights, shipping risk-tiered review as a product feature, and publishing the numbers even if they miss the criteria.
 4. The commit of `bench/v4/fixture` that the runs start from, the nightshift build, Claude Code version and the model aliases.
 
