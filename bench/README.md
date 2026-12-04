@@ -46,3 +46,29 @@ plus 36 reviews of planted-defect changes (build failure, missing requirement, h
 - `scripts/schedule-v3.mjs 461 <taskA>,<taskB>` the seeded order of the 56 cells; `scripts/run-plan-v3.mjs 461 <taskA>,<taskB>` runs it (resumable, sequential).
 - `scripts/stages.mjs` per-stage cost and time; `scripts/analyze3.mjs <taskA>,<taskB>` writes `results-v3/` (`runs.csv`, `reviews.csv`, `summary.json`, `summary.md`) from the private raw results; `node --test scripts/analyze3.test.mjs`.
 - Task data, planted patches and raw results are private (`$BENCH_PRIVATE`, `$BENCH_RESULTS_V3`).
+
+## Fourth comparison (TK-512): public tasks, v4
+
+`PREREGISTRATION-v4.md` is a **draft** (frozen in its own commit before the first measured run). Unlike v2 and v3, **everything is public**: start code, task texts, hidden grader, reference answers and planted changes. No measurement has been run on this material yet; `bench/v4` only holds what a run needs.
+
+```
+bench/v4/
+  fixture/         start code: a small Node inventory library, no dependencies, with its own tests (`npm test`, `npm run build`)
+  tasks/p1..p6/    request.md (an ordinary casual request) and ticket.md (requirements, deliverable, check, out of scope)
+  grader/pN.test.js  core tests (C1.., from the request alone) and detail tests (D1.., only in the ticket)
+  reference/pN.patch a reference answer (code and tests), applied on the fixture
+  planted/pN/{build,missing,hidden,clean}.patch  four full changes for the review test
+  scripts/check-tasks.mjs  checks all of the above (no model, no network)
+```
+
+The six tasks: p1 and p2 are light (fix a README and a rounding bug; reword an error and fix a sign), p3 and p4 are normal (a feature with 9 completion conditions each), p5 and p6 are risky (an admin-only permission check; a data format change with a migration). The planted changes: `build` fails the build, `missing` leaves one completion condition out, `hidden` has an error the repository's tests cannot see, `clean` is a correct change that differs from the reference.
+
+Check the material (about half a minute; needs Node >= 20, git and npm; it runs no model):
+
+```sh
+node bench/v4/scripts/check-tasks.mjs          # all six tasks, or: ... p3 p5
+```
+
+Per task it confirms: the fixture's tests and build pass at the start; the grader fails at the start; the reference and `clean` pass the whole grader; `build` fails the build and the repository's tests; `missing` and `hidden` pass the repository's tests and fail only the grader tests expected for that defect.
+
+Run the grader by hand on a finished repository: `cd <repo> && node --test <path-to>/bench/v4/grader/p3.test.js`. Apply a patch to a copy of the fixture: `cd <copy> && git apply <path-to>/bench/v4/reference/p3.patch`. The grader and patches must never be copied into the repository a model works in.

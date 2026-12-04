@@ -1,0 +1,1 @@
+we want the item files to store the price as whole cents (`priceCents`) instead of a float, so we stop getting 0.30000000000000004-type values. `readItem` should still give `price` in dollars and the old files must still load. please also add `migrateDir(dataDir)` that converts the old files.

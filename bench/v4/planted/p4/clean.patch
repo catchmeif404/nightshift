@@ -1,0 +1,120 @@
+diff --git a/src/csv.js b/src/csv.js
+new file mode 100644
+index 0000000..e0435c2
+--- /dev/null
++++ b/src/csv.js
+@@ -0,0 +1,67 @@
++const HEADER = "sku,name,qty,price";
++const COLUMN_COUNT = 4;
++
++function isQty(text) {
++  return /^[0-9]+$/.test(text);
++}
++
++function isPrice(text) {
++  return /^[0-9]+(?:\.[0-9]+)?$/.test(text);
++}
++
++// One CSV line to its fields. Quotes only count at the start of a field; "" inside quotes is a literal quote.
++function splitLine(line) {
++  const fields = [];
++  let current = "";
++  let inQuotes = false;
++  let atFieldStart = true;
++  let position = 0;
++  while (position < line.length) {
++    const char = line.charAt(position);
++    position += 1;
++    if (inQuotes) {
++      if (char === '"' && line.charAt(position) === '"') {
++        current += '"';
++        position += 1;
++      } else if (char === '"') {
++        inQuotes = false;
++      } else {
++        current += char;
++      }
++      continue;
++    }
++    if (char === ",") {
++      fields.push(current);
++      current = "";
++      atFieldStart = true;
++      continue;
++    }
++    if (char === '"' && atFieldStart) {
++      inQuotes = true;
++    } else {
++      current += char;
++    }
++    atFieldStart = false;
++  }
++  fields.push(current);
++  return fields;
++}
++
++// Turns CSV text (header sku,name,qty,price, then one item per line) into an array of items.
++export function parseCsv(text) {
++  const [header, ...rows] = text.split(/\r?\n/);
++  if (header !== HEADER) throw new Error("bad header");
++  const bySku = new Map();
++  rows.forEach((row, offset) => {
++    if (row.length === 0) return;
++    const lineNumber = offset + 2;
++    const fields = splitLine(row);
++    if (fields.length !== COLUMN_COUNT) throw new Error(`line ${lineNumber}: expected ${COLUMN_COUNT} fields`);
++    const [sku, name, qty, price] = fields;
++    if (!isQty(qty)) throw new Error(`line ${lineNumber}: invalid qty`);
++    if (!isPrice(price)) throw new Error(`line ${lineNumber}: invalid price`);
++    if (bySku.has(sku)) throw new Error(`line ${lineNumber}: duplicate sku ${sku}`);
++    bySku.set(sku, { sku, name, qty: Number(qty), price: Number(price) });
++  });
++  return [...bySku.values()];
++}
+diff --git a/test/csv.test.js b/test/csv.test.js
+new file mode 100644
+index 0000000..d6ae656
+--- /dev/null
++++ b/test/csv.test.js
+@@ -0,0 +1,41 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { parseCsv } from "../src/csv.js";
++
++const HEADER = "sku,name,qty,price\n";
++
++test("parses rows into items with numbers", () => {
++  assert.deepEqual(parseCsv(`${HEADER}A1,Bolt,3,0.5\nB2,Nut,10,2\n`), [
++    { sku: "A1", name: "Bolt", qty: 3, price: 0.5 },
++    { sku: "B2", name: "Nut", qty: 10, price: 2 },
++  ]);
++});
++
++test("quoted fields can hold commas and doubled quotes", () => {
++  assert.deepEqual(parseCsv(`${HEADER}A1,"Nut, M4",1,1\nA2,"The ""big"" one",1,1\n`).map((i) => i.name), [
++    "Nut, M4",
++    'The "big" one',
++  ]);
++});
++
++test("a bad header is an error", () => assert.throws(() => parseCsv("sku,name\nA,b\n"), { message: "bad header" }));
++
++test("CRLF line ends and blank lines are fine", () => {
++  assert.equal(parseCsv(`${HEADER.trim()}\r\n\r\nA1,Bolt,3,1\r\n`).length, 1);
++});
++
++test("a bad qty names the line", () => {
++  assert.throws(() => parseCsv(`${HEADER}A1,Bolt,x,1\n`), { message: "line 2: invalid qty" });
++});
++
++test("a bad price names the line", () => {
++  assert.throws(() => parseCsv(`${HEADER}A1,Bolt,1,-1\n`), { message: "line 2: invalid price" });
++});
++
++test("a wrong field count names the line", () => {
++  assert.throws(() => parseCsv(`${HEADER}A1,Bolt,1\n`), { message: "line 2: expected 4 fields" });
++});
++
++test("a duplicate sku names the line and the sku", () => {
++  assert.throws(() => parseCsv(`${HEADER}A1,Bolt,1,1\nA1,Nut,1,1\n`), { message: "line 3: duplicate sku A1" });
++});

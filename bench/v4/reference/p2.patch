@@ -1,0 +1,65 @@
+diff --git a/src/items.js b/src/items.js
+index f33cdf4..6e561a7 100644
+--- a/src/items.js
++++ b/src/items.js
+@@ -7,7 +7,9 @@ export function findByName(items, name) {
+   return items.find((item) => item.name === name);
+ }
+ 
+-// A price as text for display, for example 1.5 -> "$1.50".
++// A price as text for display, for example 1.5 -> "$1.50" and -1.5 -> "-$1.50".
+ export function formatPrice(price) {
+-  return `$${price.toFixed(2)}`;
++  const cents = Math.round(Math.abs(price) * 100);
++  const text = `$${(cents / 100).toFixed(2)}`;
++  return price < 0 && cents > 0 ? `-${text}` : text;
+ }
+diff --git a/src/store.js b/src/store.js
+index fdf49de..79f6c18 100644
+--- a/src/store.js
++++ b/src/store.js
+@@ -2,8 +2,15 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+ 
+ // Reads one item file, <dataDir>/<key>.json, and returns the parsed object.
++// A missing file is reported as "item not found: <key>" (the error keeps code ENOENT).
+ export function readItem(dataDir, key) {
+-  const raw = readFileSync(join(dataDir, `${key}.json`), "utf8");
++  let raw;
++  try {
++    raw = readFileSync(join(dataDir, `${key}.json`), "utf8");
++  } catch (error) {
++    if (error.code === "ENOENT") throw Object.assign(new Error(`item not found: ${key}`), { code: "ENOENT" });
++    throw error;
++  }
+   return JSON.parse(raw);
+ }
+ 
+diff --git a/test/items.test.js b/test/items.test.js
+index f538d4a..8b74c93 100644
+--- a/test/items.test.js
++++ b/test/items.test.js
+@@ -11,3 +11,4 @@ test("totalValue", () => assert.equal(totalValue(items), 6));
+ test("findByName", () => assert.equal(findByName(items, "Nut")?.sku, "B2"));
+ test("findByName is exact", () => assert.equal(findByName(items, "nut"), undefined));
+ test("formatPrice", () => assert.equal(formatPrice(1.5), "$1.50"));
++test("formatPrice puts the minus sign before the dollar sign", () => assert.equal(formatPrice(-1.5), "-$1.50"));
+diff --git a/test/store.test.js b/test/store.test.js
+index 2906565..8abeba5 100644
+--- a/test/store.test.js
++++ b/test/store.test.js
+@@ -13,6 +13,14 @@ test("readItem reads <key>.json", () => {
+   assert.equal(readItem(dir, "bolt").sku, "A1");
+ });
+ 
++test("readItem of a missing file says item not found", () => {
++  assert.throws(() => readItem(tempDir(), "bolt"), { message: "item not found: bolt" });
++});
++
++test("readItem keeps the ENOENT code on a missing file", () => {
++  assert.throws(() => readItem(tempDir(), "bolt"), { code: "ENOENT" });
++});
++
+ test("writeItem then readItem", () => {
+   const dir = tempDir();
+   const item = { sku: "B2", name: "Nut", qty: 4, price: 0.25 };
