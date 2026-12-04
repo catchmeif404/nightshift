@@ -3,8 +3,7 @@ index fdf49de..d300290 100644
 --- a/src/store.js
 +++ b/src/store.js
 @@ -1,15 +1,30 @@
--import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-+import { constants, copyFileSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
  import { join } from "node:path";
  
 -// Reads one item file, <dataDir>/<key>.json, and returns the parsed object.

@@ -12,8 +12,9 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const V4 = new URL("..", import.meta.url).pathname;
+const V4 = fileURLToPath(new URL("..", import.meta.url));
 const FIXTURE = join(V4, "fixture");
 
 const Kind = Object.freeze({ Start: "start", Reference: "reference", Clean: "clean", Build: "build", Missing: "missing", Hidden: "hidden" });
