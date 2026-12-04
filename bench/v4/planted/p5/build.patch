@@ -1,0 +1,89 @@
+diff --git a/src/pricing.js b/src/pricing.js
+new file mode 100644
+index 0000000..8d811e6
+--- /dev/null
++++ b/src/pricing.js
+@@ -0,0 +1,28 @@
++import { Permission, Role } from "./accounts.js";
++import { readItem, writeItem } from "./store.js";
++
++export class PermissionError extends Error {
++  constructor(message) {
++    super(message);
++    this.name = "PermissionError";
++  }
++}
++
++// Sets the price of the item file <dataDir>/<key>.json and returns the updated item. Only an admin may do it.
++// actor is { id, role }; a missing actor, or any role other than exactly "admin", is refused.
++export function changePrice(dataDir, key, price, actor) {
++  if (!Permission.canChangePrice(actor)) {
++    throw new PermissionError(`permission denied: ${actor?.id ?? "anonymous"} cannot change price`);
++  }
++  if (typeof price !== "number" || !Number.isFinite(price) || price < 0) throw new RangeError("invalid price");
++  let item;
++  try {
++    item = readItem(dataDir, key);
++  } catch (error) {
++    if (error.code === "ENOENT") throw new Error(`item not found: ${key}`);
++    throw error;
++  }
++  const updated = { ...item, price };
++  writeItem(dataDir, key, updated);
++  return updated;
++}
+diff --git a/test/pricing.test.js b/test/pricing.test.js
+new file mode 100644
+index 0000000..06ad555
+--- /dev/null
++++ b/test/pricing.test.js
+@@ -0,0 +1,49 @@
++import assert from "node:assert/strict";
++import { mkdtempSync, readFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { test } from "node:test";
++import { Role } from "../src/accounts.js";
++import { PermissionError, changePrice } from "../src/pricing.js";
++import { readItem, writeItem } from "../src/store.js";
++
++const admin = { id: "ann", role: Role.Admin };
++const editor = { id: "eve", role: Role.Editor };
++const viewer = { id: "bob", role: Role.Viewer };
++
++function setup() {
++  const dir = mkdtempSync(join(tmpdir(), "inv-"));
++  writeItem(dir, "bolt", { sku: "A1", name: "Bolt", qty: 3, price: 2 });
++  return dir;
++}
++
++test("an admin changes the price and gets the updated item back", () => {
++  const dir = setup();
++  assert.deepEqual(changePrice(dir, "bolt", 2.5, admin), { sku: "A1", name: "Bolt", qty: 3, price: 2.5 });
++  assert.equal(readItem(dir, "bolt").price, 2.5);
++});
++
++test("an editor and a viewer are refused and the file stays as it is", () => {
++  const dir = setup();
++  const before = readFileSync(join(dir, "bolt.json"), "utf8");
++  for (const actor of [editor, viewer]) {
++    assert.throws(() => changePrice(dir, "bolt", 9, actor), PermissionError);
++  }
++  assert.equal(readFileSync(join(dir, "bolt.json"), "utf8"), before);
++});
++
++test("the refusal message names the account", () => {
++  assert.throws(() => changePrice(setup(), "bolt", 9, viewer), { message: "permission denied: bob cannot change price" });
++});
++
++test("a missing actor is refused", () => {
++  assert.throws(() => changePrice(setup(), "bolt", 9, undefined), { message: "permission denied: anonymous cannot change price" });
++});
++
++test("an invalid price is a RangeError", () => {
++  assert.throws(() => changePrice(setup(), "bolt", -1, admin), { name: "RangeError", message: "invalid price" });
++});
++
++test("a missing item is reported", () => {
++  assert.throws(() => changePrice(setup(), "nut", 1, admin), { message: "item not found: nut" });
++});

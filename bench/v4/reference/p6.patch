@@ -1,0 +1,142 @@
+diff --git a/src/store.js b/src/store.js
+index fdf49de..7bd7366 100644
+--- a/src/store.js
++++ b/src/store.js
+@@ -1,15 +1,30 @@
+-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
++import { constants, copyFileSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+ 
+-// Reads one item file, <dataDir>/<key>.json, and returns the parsed object.
++// Item files hold { sku, name, qty, priceCents } (whole cents). Older files hold { sku, name, qty, price } (dollars).
++function isOldFormat(data) {
++  return typeof data === "object" && data !== null && typeof data.price === "number" && !("priceCents" in data);
++}
++
++function isNewFormat(data) {
++  return typeof data === "object" && data !== null && Number.isInteger(data.priceCents) && !("price" in data);
++}
++
++function toStored(item) {
++  return { sku: item.sku, name: item.name, qty: item.qty, priceCents: Math.round(item.price * 100) };
++}
++
++// Reads one item file, <dataDir>/<key>.json, and returns { sku, name, qty, price } (price in dollars).
++// Both the cents format and the older dollars format are read.
+ export function readItem(dataDir, key) {
+-  const raw = readFileSync(join(dataDir, `${key}.json`), "utf8");
+-  return JSON.parse(raw);
++  const data = JSON.parse(readFileSync(join(dataDir, `${key}.json`), "utf8"));
++  if (isNewFormat(data)) return { sku: data.sku, name: data.name, qty: data.qty, price: data.priceCents / 100 };
++  return data;
+ }
+ 
+-// Writes one item file, <dataDir>/<key>.json (2-space JSON and a trailing newline).
++// Writes one item file, <dataDir>/<key>.json, in the cents format (2-space JSON and a trailing newline).
+ export function writeItem(dataDir, key, item) {
+-  writeFileSync(join(dataDir, `${key}.json`), `${JSON.stringify(item, null, 2)}\n`);
++  writeFileSync(join(dataDir, `${key}.json`), `${JSON.stringify(toStored(item), null, 2)}\n`);
+ }
+ 
+ // The keys of the item files in dataDir, sorted. Files that do not end in ".json" are not items.
+@@ -19,3 +34,34 @@ export function listKeys(dataDir) {
+     .map((name) => name.slice(0, -".json".length))
+     .sort();
+ }
++
++// Rewrites every older-format item file in dataDir to the cents format. The original is first copied to
++// <key>.json.bak (an existing .bak is kept). Files already in the new format are left alone; files that are not
++// valid JSON or match neither format are left untouched and listed in `skipped`.
++export function migrateDir(dataDir) {
++  let migrated = 0;
++  const skipped = [];
++  for (const key of listKeys(dataDir)) {
++    const file = join(dataDir, `${key}.json`);
++    let data;
++    try {
++      data = JSON.parse(readFileSync(file, "utf8"));
++    } catch {
++      skipped.push(`${key}.json`);
++      continue;
++    }
++    if (isNewFormat(data)) continue;
++    if (!isOldFormat(data)) {
++      skipped.push(`${key}.json`);
++      continue;
++    }
++    try {
++      copyFileSync(file, `${file}.bak`, constants.COPYFILE_EXCL);
++    } catch (error) {
++      if (error.code !== "EEXIST") throw error;
++    }
++    writeItem(dataDir, key, data);
++    migrated += 1;
++  }
++  return { migrated, skipped };
++}
+diff --git a/test/store.test.js b/test/store.test.js
+index 2906565..25cd3ee 100644
+--- a/test/store.test.js
++++ b/test/store.test.js
+@@ -1,15 +1,16 @@
+ import assert from "node:assert/strict";
+-import { mkdtempSync, writeFileSync } from "node:fs";
++import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { test } from "node:test";
+-import { listKeys, readItem, writeItem } from "../src/store.js";
++import { listKeys, migrateDir, readItem, writeItem } from "../src/store.js";
+ 
+ const tempDir = () => mkdtempSync(join(tmpdir(), "inv-"));
++const OLD = JSON.stringify({ sku: "A1", name: "Bolt", qty: 1, price: 2.5 });
+ 
+ test("readItem reads <key>.json", () => {
+   const dir = tempDir();
+-  writeFileSync(join(dir, "bolt.json"), JSON.stringify({ sku: "A1", name: "Bolt", qty: 1, price: 2 }));
++  writeFileSync(join(dir, "bolt.json"), OLD);
+   assert.equal(readItem(dir, "bolt").sku, "A1");
+ });
+ 
+@@ -20,6 +21,12 @@ test("writeItem then readItem", () => {
+   assert.deepEqual(readItem(dir, "nut"), item);
+ });
+ 
++test("writeItem stores whole cents", () => {
++  const dir = tempDir();
++  writeItem(dir, "nut", { sku: "B2", name: "Nut", qty: 4, price: 0.25 });
++  assert.deepEqual(JSON.parse(readFileSync(join(dir, "nut.json"), "utf8")), { sku: "B2", name: "Nut", qty: 4, priceCents: 25 });
++});
++
+ test("listKeys is sorted and only lists .json files", () => {
+   const dir = tempDir();
+   writeFileSync(join(dir, "b.json"), "{}");
+@@ -27,3 +34,28 @@ test("listKeys is sorted and only lists .json files", () => {
+   writeFileSync(join(dir, "notes.txt"), "x");
+   assert.deepEqual(listKeys(dir), ["a", "b"]);
+ });
++
++test("migrateDir converts an older file and keeps a backup", () => {
++  const dir = tempDir();
++  writeFileSync(join(dir, "bolt.json"), OLD);
++  assert.deepEqual(migrateDir(dir), { migrated: 1, skipped: [] });
++  assert.equal(JSON.parse(readFileSync(join(dir, "bolt.json"), "utf8")).priceCents, 250);
++  assert.equal(readFileSync(join(dir, "bolt.json.bak"), "utf8"), OLD);
++  assert.equal(readItem(dir, "bolt").price, 2.5);
++});
++
++test("migrateDir twice migrates nothing the second time", () => {
++  const dir = tempDir();
++  writeFileSync(join(dir, "bolt.json"), OLD);
++  migrateDir(dir);
++  assert.deepEqual(migrateDir(dir), { migrated: 0, skipped: [] });
++});
++
++test("migrateDir leaves a broken file alone and says so", () => {
++  const dir = tempDir();
++  writeFileSync(join(dir, "bad.json"), "{not json");
++  writeFileSync(join(dir, "bolt.json"), OLD);
++  assert.deepEqual(migrateDir(dir), { migrated: 1, skipped: ["bad.json"] });
++  assert.equal(readFileSync(join(dir, "bad.json"), "utf8"), "{not json");
++  assert.equal(existsSync(join(dir, "bad.json.bak")), false);
++});

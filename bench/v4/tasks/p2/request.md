@@ -1,0 +1,1 @@
+readItem blows up with a raw ENOENT stack trace when the item file isn't there. can it say `item not found: <key>` instead? also formatPrice(-1.5) gives `$-1.50` which looks weird, i want `-$1.50`. thx

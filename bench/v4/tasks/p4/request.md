@@ -1,0 +1,1 @@
+can you add a `parseCsv(text)` in `src/csv.js`? it should read CSV text with the columns sku,name,qty,price and give back the items. qty and price need to be numbers. names can have commas or quotes in them, written the normal CSV way.

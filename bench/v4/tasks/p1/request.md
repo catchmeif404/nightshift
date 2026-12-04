@@ -1,0 +1,1 @@
+hey, the README is out of date. it says the command is `count` but it's `total`, and it calls the qty field `quantity`. also `total` prints stuff like 0.30000000000000004 when i add up three 0.1 items. the README says it rounds to 2 decimals, so can you make it actually do that? thanks

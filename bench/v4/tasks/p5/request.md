@@ -1,0 +1,1 @@
+i want a way to change an item's price from code: `changePrice(dataDir, key, price, actor)` in `src/pricing.js`. only admins should be allowed to do it. anyone else gets an error and the item file stays as it is.

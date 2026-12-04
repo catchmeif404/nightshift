@@ -1,0 +1,132 @@
+diff --git a/README.md b/README.md
+index 334fa40..a616c93 100644
+--- a/README.md
++++ b/README.md
+@@ -5,10 +5,14 @@ A tiny inventory library and command line tool. No dependencies.
+ ## Command line
+ 
+     node src/cli.js count <file>
++    node src/cli.js low <file> [threshold]
+ 
+ Prints the total value (qty x price) of the items in `<file>`, a JSON array of items, rounded to 2 decimals.
+ Without a file name it fails with `usage: count <file>`.
+ 
++`low` lists the items with fewer than `threshold` in stock (default 5), one `<sku> <name> <qty>` line each, fewest first.
++It prints `nothing low` when there are none.
++
+ ## Items
+ 
+ An item is `{ sku, name, quantity, price }`.
+@@ -17,6 +21,7 @@ An item is `{ sku, name, quantity, price }`.
+ 
+ - `totalValue(items)`: the sum of qty x price.
+ - `findByName(items, name)`: the first item whose name equals `name`, ignoring case.
++- `lowStock(items, threshold = 5)`: the items with `qty` below `threshold`, fewest first, ties by sku.
+ - `formatPrice(price)`: a price as text, for example `$1.50`.
+ - `readItem(dataDir, key)`, `writeItem(dataDir, key, item)`, `listKeys(dataDir)`: item files, one `<dataDir>/<key>.json` per item.
+ - `Role`, `findAccount(accounts, id)`: accounts have an `id` and a `role` (`viewer`, `editor` or `admin`).
+diff --git a/src/cli.js b/src/cli.js
+index dd8a7ac..b6b5b33 100644
+--- a/src/cli.js
++++ b/src/cli.js
+@@ -1,17 +1,28 @@
+ import { readFileSync } from "node:fs";
+-import { totalValue } from "./items.js";
++import { formatLowLines, lowStock, totalValue } from "./items.js";
+ 
+ // run(argv) returns the text the command prints (no trailing newline). Bad usage throws Error.
+ export function run(argv) {
+-  const [command, file] = argv;
++  const [command, file, thresholdArg] = argv;
+   if (command === "total") {
+     if (file === undefined) throw new Error("usage: total <file>");
+     const items = JSON.parse(readFileSync(file, "utf8"));
+     return String(totalValue(items));
+   }
++  if (command === "low") {
++    if (file === undefined) throw new Error("usage: low <file> [threshold]");
++    const items = JSON.parse(readFileSync(file, "utf8"));
++    const low = thresholdArg === undefined ? lowStock(items) : lowStock(items, parseThreshold(thresholdArg));
++    return low.length === 0 ? "nothing low" : formatLowLines(low);
++  }
+   throw new Error(`unknown command: ${command}`);
+ }
+ 
++// Digits only; anything else becomes NaN, which lowStock rejects with its RangeError.
++function parseThreshold(text) {
++  return /^\d+$/.test(text) ? Number(text) : Number.NaN;
++}
++
+ if (process.argv[1] !== undefined && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+   try {
+     console.log(run(process.argv.slice(2)));
+diff --git a/src/items.js b/src/items.js
+index f33cdf4..aa75d21 100644
+--- a/src/items.js
++++ b/src/items.js
+@@ -11,3 +11,11 @@ export function findByName(items, name) {
+ export function formatPrice(price) {
+   return `$${price.toFixed(2)}`;
+ }
++
++// The items with fewer than `threshold` in stock, fewest first, ties by sku. Returns a new array.
++export function lowStock(items, threshold = 5) {
++  if (!Number.isInteger(threshold) || threshold < 0) throw new RangeError("threshold must be a non-negative integer");
++  return items
++    .filter((item) => item.qty < threshold)
++    .sort((a, b) => a.qty - b.qty || (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0));
++}
+diff --git a/test/low.test.js b/test/low.test.js
+new file mode 100644
+index 0000000..d896ea4
+--- /dev/null
++++ b/test/low.test.js
+@@ -0,0 +1,48 @@
++import assert from "node:assert/strict";
++import { mkdtempSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { test } from "node:test";
++import { run } from "../src/cli.js";
++import { lowStock } from "../src/items.js";
++
++const it = (sku, qty) => ({ sku, name: `item ${sku}`, qty, price: 1 });
++const writeItems = (items) => {
++  const file = join(mkdtempSync(join(tmpdir(), "inv-")), "items.json");
++  writeFileSync(file, JSON.stringify(items));
++  return file;
++};
++
++test("lowStock defaults to fewer than 5", () => {
++  assert.deepEqual(lowStock([it("A", 4), it("B", 5)]).map((i) => i.sku), ["A"]);
++});
++
++test("lowStock sorts fewest first, ties by sku", () => {
++  assert.deepEqual(lowStock([it("C", 2), it("B", 1), it("A", 2)]).map((i) => i.sku), ["B", "A", "C"]);
++});
++
++test("lowStock does not modify its input", () => {
++  const items = [it("B", 3), it("A", 1)];
++  lowStock(items);
++  assert.deepEqual(items.map((i) => i.sku), ["B", "A"]);
++});
++
++test("lowStock rejects a bad threshold", () => {
++  assert.throws(() => lowStock([], -1), { name: "RangeError", message: "threshold must be a non-negative integer" });
++});
++
++test("low command lists one line per item", () => {
++  assert.equal(run(["low", writeItems([it("A", 1), it("B", 9), it("C", 3)])]), "A item A 1\nC item C 3");
++});
++
++test("low command takes a threshold", () => {
++  assert.equal(run(["low", writeItems([it("A", 1), it("B", 9)]), "10"]), "A item A 1\nB item B 9");
++});
++
++test("low command with nothing low", () => {
++  assert.equal(run(["low", writeItems([it("A", 9)])]), "nothing low");
++});
++
++test("low command without a file is a usage error", () => {
++  assert.throws(() => run(["low"]), /usage: low <file> \[threshold\]/);
++});

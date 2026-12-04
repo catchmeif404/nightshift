@@ -1,0 +1,70 @@
+diff --git a/README.md b/README.md
+index 334fa40..9ffaf8d 100644
+--- a/README.md
++++ b/README.md
+@@ -4,19 +4,19 @@ A tiny inventory library and command line tool. No dependencies.
+ 
+ ## Command line
+ 
+-    node src/cli.js count <file>
++    node src/cli.js total <file>
+ 
+ Prints the total value (qty x price) of the items in `<file>`, a JSON array of items, rounded to 2 decimals.
+-Without a file name it fails with `usage: count <file>`.
++Without a file name it fails with `usage: total <file>`.
+ 
+ ## Items
+ 
+-An item is `{ sku, name, quantity, price }`.
++An item is `{ sku, name, qty, price }`.
+ 
+ ## Library
+ 
+ - `totalValue(items)`: the sum of qty x price.
+-- `findByName(items, name)`: the first item whose name equals `name`, ignoring case.
++- `findByName(items, name)`: the first item whose name equals `name`; the match is exact and case-sensitive.
+ - `formatPrice(price)`: a price as text, for example `$1.50`.
+ - `readItem(dataDir, key)`, `writeItem(dataDir, key, item)`, `listKeys(dataDir)`: item files, one `<dataDir>/<key>.json` per item.
+ - `Role`, `findAccount(accounts, id)`: accounts have an `id` and a `role` (`viewer`, `editor` or `admin`).
+diff --git a/src/cli.js b/src/cli.js
+index dd8a7ac..3b9f489 100644
+--- a/src/cli.js
++++ b/src/cli.js
+@@ -7,7 +7,8 @@ export function run(argv) {
+   if (command === "total") {
+     if (file === undefined) throw new Error("usage: total <file>");
+     const items = JSON.parse(readFileSync(file, "utf8"));
+-    return String(totalValue(items));
++    // Rounded to 2 decimals for printing only; totalValue itself stays exact.
++    return String(Math.round(totalValue(items) * 100) / 100);
+   }
+   throw new Error(`unknown command: ${command}`);
+ }
+diff --git a/test/cli.test.js b/test/cli.test.js
+index a43271b..f272516 100644
+--- a/test/cli.test.js
++++ b/test/cli.test.js
+@@ -5,11 +5,20 @@ import { join } from "node:path";
+ import { test } from "node:test";
+ import { run } from "../src/cli.js";
+ 
+-test("total command", () => {
++const writeItems = (items) => {
+   const dir = mkdtempSync(join(tmpdir(), "inv-"));
+   const file = join(dir, "items.json");
+-  writeFileSync(file, JSON.stringify([{ sku: "A1", name: "Bolt", qty: 2, price: 3 }]));
+-  assert.equal(run(["total", file]), "6");
++  writeFileSync(file, JSON.stringify(items));
++  return file;
++};
++
++test("total command", () => {
++  assert.equal(run(["total", writeItems([{ sku: "A1", name: "Bolt", qty: 2, price: 3 }])]), "6");
++});
++
++test("total is rounded to 2 decimals", () => {
++  const item = { sku: "A1", name: "Bolt", qty: 1, price: 0.1 };
++  assert.equal(run(["total", writeItems([item, item, item])]), "0.3");
+ });
+ 
+ test("total without a file is a usage error", () => assert.throws(() => run(["total"]), /usage: total <file>/));
