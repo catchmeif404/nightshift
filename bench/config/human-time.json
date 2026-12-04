@@ -1,0 +1,4 @@
+{
+  "note": "Set by the owner before the freeze (stopwatch protocol in PREREGISTRATION-v4.md). run-v4.mjs refuses to run a task that has no ticketWritingSeconds, and refuses everything when interventionSecondsEach is missing. No value is guessed.",
+  "ticketWritingSeconds": {}
+}

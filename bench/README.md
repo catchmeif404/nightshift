@@ -72,3 +72,14 @@ node bench/v4/scripts/check-tasks.mjs          # all six tasks, or: ... p3 p5
 Per task it confirms: the fixture's tests and build pass at the start; the grader fails at the start; the reference and `clean` pass the whole grader; `build` fails the build and the repository's tests; `missing` and `hidden` pass the repository's tests and fail only the grader tests expected for that defect.
 
 Run the grader by hand on a finished repository: `cd <repo> && node --test <path-to>/bench/v4/grader/p3.test.js`. Apply a patch to a copy of the fixture: `cd <copy> && git apply <path-to>/bench/v4/reference/p3.patch`. The grader and patches must never be copied into the repository a model works in.
+
+## Measuring tools for v4 (TK-513)
+
+No measurement has been run with these tools yet (running them spends the account's usage limit). They run the public tasks in `bench/v4`:
+
+- `config/prices.json` has the old price `ratios` and, new, `dollars`: list prices per million tokens per model, with `source` and `verifiedOn`. `scripts/cost.mjs` exports `dollarCost(rows)` (each message at its own model's price; no price for a model = null).
+- `config/human-time.json`: `ticketWritingSeconds` per task and `interventionSecondsEach`, to be measured with a stopwatch by the owner (empty today; `run-v4.mjs` refuses to run without them). The formula for human time is in `PREREGISTRATION-v4.md`.
+- `scripts/run-v4.mjs run <task> <C0|C1|N-opus|N-sonnet> <id>` runs one cell (C0, C1 with `interactive.mjs`; N-opus, N-sonnet as in `run-v3.mjs`) on a copy of `v4/fixture` and runs the grader; `run-v4.mjs review <task> <build|missing|hidden|clean> <opus|sonnet> <id>` reviews one planted change. Results go to `results-v4/raw/<id>/run.json`.
+- `scripts/schedule-v4.mjs [seed=513]` the seeded order of 168 cells (72 task runs, 96 reviews); `scripts/run-plan-v4.mjs [--seed N] [--tasks p1,p2] [--max N] [--dry-run]` runs it one cell at a time and can be started again (finished cells are skipped). `--dry-run` only prints the order. On a usage-limit message it waits for the reset time and runs the same cell again; the stopped run stays in the data as `<id>-limit<k>`.
+- `scripts/analyze4.mjs` writes `results-v4/` (`runs.csv`, `reviews.csv`, `summary.json`, `summary.md`): per task and target the tokens by kind, weighted total, dollars (mean, min-max, CV), elapsed time, human time, interventions, core and detail tests passed; per task and reviewer the returned, fixed-and-passed, passed and other counts, the defect return rate and the wrong returns (clean changes sent back).
+- Tests: `node --test bench/scripts/*.test.mjs` (fake result files; no model is run).
