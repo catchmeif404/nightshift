@@ -1,6 +1,6 @@
 {
   "name": "@catchmeif404/nightshift",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "An unattended dev queue: tickets go in, one model builds, another reviews, and only human calls are left for you.",
   "keywords": [
     "claude-code",
