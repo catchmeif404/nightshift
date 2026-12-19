@@ -2,7 +2,12 @@
 
 All notable changes to `@catchmeif404/nightshift` are listed here, newest first.
 
-## Unreleased
+## 0.4.0 - 2026-12-20
+
+### Migration for custom TypeScript agents
+
+- Return the new required `cleaned` count in `AgentResult`. Use `cleaned: 0` if your adapter does no process cleanup.
+  External command agents keep their existing result format.
 
 ### Added
 
@@ -37,6 +42,11 @@ All notable changes to `@catchmeif404/nightshift` are listed here, newest first.
   does not know as a worktree of the project's repository is moved aside (renamed `<id>.old-<time>`, never deleted), a
   new worktree is made, and one log line says so. If moving or making it fails, the ticket is blocked as
   `misconfigured` with the reason, as before.
+
+### Review experiments
+
+- Added [six public benchmark tasks](https://github.com/catchmeif404/nightshift/tree/v0.4.0/bench/v4) and tools for measuring review quality, runtime, token usage and human time.
+- Published a separate [eight-review pilot](https://github.com/catchmeif404/nightshift/tree/v0.4.0/bench/pilot). Both prompts fixed both planted defects. The stricter prompt used 12.8% more weighted tokens and took 18.6% longer overall. Each condition ran once. The default reviewer prompt stays unchanged.
 
 ## 0.3.0 - 2026-11-26
 
