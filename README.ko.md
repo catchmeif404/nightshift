@@ -113,6 +113,10 @@ catchmeif404는 사람 한 명과 AI 팀원들로 일합니다. 팀 보드는 No
 
 ![우리 제품 팀: 대표, 30분마다 도는 Hermes 위의 PM 봇, Notion 티켓 DB, Notion 연결 스크립트, nightshift 서비스, nightshift, 개발하는 Claude Code sonnet과 검토하는 opus, 머지된 PR, 머지 뒤 훅.](docs/images/usage.ko.svg)
 
+## 리뷰 프롬프트 실험
+
+Claude Opus 5.5로 같은 코드 네 쌍을 총 8회 검토했습니다. 두 방식 모두 심어 둔 결함 2건을 고쳤고, 검증 절차를 추가한 방식은 전체 가중 토큰을 12.8% 더 사용했습니다. [조건별 결과와 프롬프트, 재현 방법](https://github.com/catchmeif404/nightshift/tree/main/bench/pilot)을 공개합니다.
+
 ## 빠른 시작
 
 Node 20 이상, git, 로그인된 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) CLI가 필요합니다.

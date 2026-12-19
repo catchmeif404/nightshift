@@ -118,6 +118,10 @@ runner we used before; `nightshift service uninstall` stops all code work.
 
 ![Our product team: the owner, a PM bot on Hermes running every 30 minutes, Notion ticket DB, the Notion bridge script, the nightshift service, nightshift, Claude Code sonnet building and opus reviewing, the merged pull request and the post-merge hook.](docs/images/usage.en.svg)
 
+## Review prompt experiment
+
+We ran eight reviews with Claude Opus 5.5. Both prompts fixed the same two planted defects. The more detailed instructions used 12.8% more weighted tokens overall. [See the paired results, prompts and reproduction steps](https://github.com/catchmeif404/nightshift/tree/main/bench/pilot).
+
 ## Quick start
 
 Needs Node 20+, git, and the [Claude Code](https://docs.anthropic.com/en/docs/claude-code) CLI signed in.
