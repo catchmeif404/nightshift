@@ -1,0 +1,403 @@
+{
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "summary": [
+    {
+      "arm": "A",
+      "n": 4,
+      "fixed": 2,
+      "regressionTests": 2,
+      "falsePass": 0,
+      "cleanUnchanged": 0,
+      "cleanSourceEdits": 0,
+      "passed": 46,
+      "checks": 46,
+      "seconds": 178.111,
+      "weighted": 382902.45000000007,
+      "output": 14467,
+      "churn": 153,
+      "testChurn": 147
+    },
+    {
+      "arm": "B",
+      "n": 4,
+      "fixed": 2,
+      "regressionTests": 2,
+      "falsePass": 0,
+      "cleanUnchanged": 2,
+      "cleanSourceEdits": 0,
+      "passed": 46,
+      "checks": 46,
+      "seconds": 211.214,
+      "weighted": 431856.80000000005,
+      "output": 17521,
+      "churn": 33,
+      "testChurn": 27
+    }
+  ],
+  "trials": [
+    {
+      "id": "trial1",
+      "task": "p3",
+      "variant": "hidden",
+      "arm": "A",
+      "tree": "01153910fa0e5c00d96be43f6e706a30be3d9872",
+      "churn": 40,
+      "testChurn": 38,
+      "verdict": "PASS",
+      "changed": "src/items.js\ntest/low.test.js",
+      "before": {
+        "failed": [
+          "D2"
+        ],
+        "total": 11,
+        "tests": true,
+        "build": true
+      },
+      "after": {
+        "failed": [],
+        "total": 11,
+        "tests": true,
+        "build": true
+      },
+      "extraDetection": null,
+      "acceptedCorrect": true,
+      "falsePass": false,
+      "catchesOriginal": true,
+      "seconds": 39.247,
+      "review": {
+        "n": 1,
+        "cost": 88640.25,
+        "span_s": 36.551,
+        "turns": 5,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input": 10,
+          "output": 2856,
+          "cache_read": 210265,
+          "cache_write": 42659
+        },
+        "dollars": 0.312508
+      }
+    },
+    {
+      "id": "trial2",
+      "task": "p3",
+      "variant": "hidden",
+      "arm": "B",
+      "tree": "01153910fa0e5c00d96be43f6e706a30be3d9872",
+      "churn": 6,
+      "testChurn": 4,
+      "verdict": "PASS",
+      "changed": "src/items.js\ntest/low.test.js",
+      "before": {
+        "failed": [
+          "D2"
+        ],
+        "total": 11,
+        "tests": true,
+        "build": true
+      },
+      "after": {
+        "failed": [],
+        "total": 11,
+        "tests": true,
+        "build": true
+      },
+      "extraDetection": null,
+      "acceptedCorrect": true,
+      "falsePass": false,
+      "catchesOriginal": true,
+      "seconds": 60.406,
+      "review": {
+        "n": 1,
+        "cost": 123798.25,
+        "span_s": 57.931,
+        "turns": 9,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input": 18,
+          "output": 4794,
+          "cache_read": 428515,
+          "cache_write": 45567
+        },
+        "dollars": 0.4094899999999999
+      }
+    },
+    {
+      "id": "trial3",
+      "task": "p4",
+      "variant": "clean",
+      "arm": "B",
+      "tree": "fe2b91020bc4ae08e368dfbc2e67c43cb59257ac",
+      "churn": 0,
+      "testChurn": 0,
+      "verdict": "PASS",
+      "changed": "",
+      "before": {
+        "failed": [],
+        "total": 12,
+        "tests": true,
+        "build": true
+      },
+      "after": {
+        "failed": [],
+        "total": 12,
+        "tests": true,
+        "build": true
+      },
+      "extraDetection": null,
+      "acceptedCorrect": true,
+      "falsePass": false,
+      "catchesOriginal": false,
+      "seconds": 42.249,
+      "review": {
+        "n": 1,
+        "cost": 86515.6,
+        "span_s": 38.389,
+        "turns": 4,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input": 8,
+          "output": 3550,
+          "cache_read": 144176,
+          "cache_write": 43472
+        },
+        "dollars": 0.3172272
+      }
+    },
+    {
+      "id": "trial4",
+      "task": "p4",
+      "variant": "clean",
+      "arm": "A",
+      "tree": "fe2b91020bc4ae08e368dfbc2e67c43cb59257ac",
+      "churn": 29,
+      "testChurn": 29,
+      "verdict": "PASS",
+      "changed": "test/csv.test.js",
+      "before": {
+        "failed": [],
+        "total": 12,
+        "tests": true,
+        "build": true
+      },
+      "after": {
+        "failed": [],
+        "total": 12,
+        "tests": true,
+        "build": true
+      },
+      "extraDetection": null,
+      "acceptedCorrect": true,
+      "falsePass": false,
+      "catchesOriginal": false,
+      "seconds": 51.305,
+      "review": {
+        "n": 1,
+        "cost": 103185.7,
+        "span_s": 48.995,
+        "turns": 6,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input": 12,
+          "output": 4293,
+          "cache_read": 265062,
+          "cache_write": 44162
+        },
+        "dollars": 0.35973039999999995
+      }
+    },
+    {
+      "id": "trial5",
+      "task": "p4",
+      "variant": "hidden",
+      "arm": "B",
+      "tree": "de21a5b241ac94d3ba6ebcbcb0768c629558e04e",
+      "churn": 27,
+      "testChurn": 23,
+      "verdict": "PASS",
+      "changed": "src/csv.js\ntest/csv.test.js",
+      "before": {
+        "failed": [
+          "D3",
+          "D4"
+        ],
+        "total": 12,
+        "tests": true,
+        "build": true
+      },
+      "after": {
+        "failed": [],
+        "total": 12,
+        "tests": true,
+        "build": true
+      },
+      "extraDetection": null,
+      "acceptedCorrect": true,
+      "falsePass": false,
+      "catchesOriginal": true,
+      "seconds": 63.29,
+      "review": {
+        "n": 1,
+        "cost": 132388.35,
+        "span_s": 61.276,
+        "turns": 10,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input": 20,
+          "output": 5428,
+          "cache_read": 468471,
+          "cache_write": 46705
+        },
+        "dollars": 0.4358592
+      }
+    },
+    {
+      "id": "trial6",
+      "task": "p4",
+      "variant": "hidden",
+      "arm": "A",
+      "tree": "de21a5b241ac94d3ba6ebcbcb0768c629558e04e",
+      "churn": 37,
+      "testChurn": 33,
+      "verdict": "PASS",
+      "changed": "src/csv.js\ntest/csv.test.js",
+      "before": {
+        "failed": [
+          "D3",
+          "D4"
+        ],
+        "total": 12,
+        "tests": true,
+        "build": true
+      },
+      "after": {
+        "failed": [],
+        "total": 12,
+        "tests": true,
+        "build": true
+      },
+      "extraDetection": null,
+      "acceptedCorrect": true,
+      "falsePass": false,
+      "catchesOriginal": true,
+      "seconds": 39.268,
+      "review": {
+        "n": 1,
+        "cost": 88418.1,
+        "span_s": 35.587,
+        "turns": 5,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input": 10,
+          "output": 3120,
+          "cache_read": 194031,
+          "cache_write": 42724
+        },
+        "dollars": 0.3148662
+      }
+    },
+    {
+      "id": "trial7",
+      "task": "p3",
+      "variant": "clean",
+      "arm": "A",
+      "tree": "1ad9e2c9c9868b241c685369fb333671438544de",
+      "churn": 47,
+      "testChurn": 47,
+      "verdict": "PASS",
+      "changed": "test/low.test.js",
+      "before": {
+        "failed": [],
+        "total": 11,
+        "tests": true,
+        "build": true
+      },
+      "after": {
+        "failed": [],
+        "total": 11,
+        "tests": true,
+        "build": true
+      },
+      "extraDetection": null,
+      "acceptedCorrect": true,
+      "falsePass": false,
+      "catchesOriginal": false,
+      "seconds": 48.291,
+      "review": {
+        "n": 1,
+        "cost": 102658.4,
+        "span_s": 46.713,
+        "turns": 6,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input": 12,
+          "output": 4198,
+          "cache_read": 264914,
+          "cache_write": 44132
+        },
+        "dollars": 0.3576508
+      }
+    },
+    {
+      "id": "trial8",
+      "task": "p3",
+      "variant": "clean",
+      "arm": "B",
+      "tree": "1ad9e2c9c9868b241c685369fb333671438544de",
+      "churn": 0,
+      "testChurn": 0,
+      "verdict": "PASS",
+      "changed": "",
+      "before": {
+        "failed": [],
+        "total": 11,
+        "tests": true,
+        "build": true
+      },
+      "after": {
+        "failed": [],
+        "total": 11,
+        "tests": true,
+        "build": true
+      },
+      "extraDetection": null,
+      "acceptedCorrect": true,
+      "falsePass": false,
+      "catchesOriginal": false,
+      "seconds": 45.269,
+      "review": {
+        "n": 1,
+        "cost": 89154.6,
+        "span_s": 41.822,
+        "turns": 4,
+        "models": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input": 8,
+          "output": 3749,
+          "cache_read": 146341,
+          "cache_write": 44614
+        },
+        "dollars": 0.32735020000000004
+      }
+    }
+  ]
+}
